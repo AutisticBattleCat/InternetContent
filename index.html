@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Internet Content</title>
+    
+        <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#007bff">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    
+    <script>
+        const savedTheme = localStorage.getItem('app_theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+
+        const savedFontSize = localStorage.getItem('app_font_size') || 'medium';
+        document.documentElement.setAttribute('data-font-size', savedFontSize);
+    </script>
+
+    <style>
+        /* Base Font Size Scaling */
+        html[data-font-size="small"] { font-size: 14px; }
+        html[data-font-size="medium"] { font-size: 16px; } 
+        html[data-font-size="large"] { font-size: 20px; }
+
+        /* Mobile-First CSS Variables & Reset */
+        :root {
+            --bg-color: #f4f4f9;
+            --text-color: #333333;
+            --card-bg: #ffffff;
+            --section-bg: #eaeaf1;
+            --border-color: #cccccc;
+            --primary-color: #007bff;
+            --primary-hover: #0056b3;
+            --success-color: #28a745;
+            --success-hover: #218838;
+            --danger-color: #dc3545;
+            --danger-hover: #c82333;
+            --secondary-color: #6c757d;
+            --secondary-hover: #5a6268;
+            --empty-state-bg: #fdfdfd;
+            --modal-overlay: rgba(0, 0, 0, 0.5);
+            --border-radius: 8px;
+        }
+
+        /* Dark Theme */
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --card-bg: #1e1e1e;
+            --section-bg: #2c2c2c;
+            --border-color: #444444;
+            --primary-color: #3a8ee6;
+            --primary-hover: #2a6bb0;
+            --success-color: #2ebc4f;
+            --success-hover: #238f3c;
+            --danger-color: #e74c3c;
+            --danger-hover: #b53d30;
+            --secondary-color: #555555;
+            --secondary-hover: #444444;
+            --empty-state-bg: #1a1a1a;
+            --modal-overlay: rgba(0, 0, 0, 0.7);
+        }
+
+        /* Dinosaur Theme */
+        [data-theme="dinosaur"] {
+            --bg-color: #e1eedd; 
+            --text-color: #4a3022; 
+            --card-bg: #f2f7ef; 
+            --section-bg: #c9dec1; 
+            --border-color: #9cb591;
+            --primary-color: #a04030; 
+            --primary-hover: #7a3023;
+            --success-color: #448f44; 
+            --success-hover: #326e32;
+            --danger-color: #c0392b; 
+            --danger-hover: #962d22;
+            --secondary-color: #796c5b;
+            --secondary-hover: #5e5345;
+            --empty-state-bg: #eaf1e8;
+            --modal-overlay: rgba(74, 48, 34, 0.6);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color); color: var(--text-color); line-height: 1.6;
+            padding: 1rem; padding-bottom: 7rem; transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Layout Structure */
+        .container { max-width: 800px; margin: 0 auto; }
+        
+        .app-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 1024px) {
+            .container { max-width: 1400px; }
+            .app-layout {
+                display: grid;
+                grid-template-columns: 1fr 380px;
+                grid-template-rows: auto 1fr;
+                column-gap: 2.5rem;
+                row-gap: 1.5rem;
+                align-items: start;
+            }
+            .weather-widget {
+                grid-column: 1;
+                grid-row: 1;
+                margin-bottom: 0 !important; 
+            }
+            .main-column {
+                grid-column: 1;
+                grid-row: 2;
+            }
+            .sidebar {
+                grid-column: 2;
+                grid-row: 1 / span 2;
+                position: sticky;
+                top: 1rem;
+                max-height: calc(100vh - 8rem);
+                overflow-y: auto;
+                padding-right: 0.5rem;
+            }
+        }
+
+        /* Header & Controls */
+        header { display: flex; flex-direction: column; margin-bottom: 1.5rem; gap: 0.5rem; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        h1 { font-size: 1.5rem; }
+        .header-controls { display: flex; align-items: center; gap: 0.5rem; }
+        .theme-select {
+            padding: 0.4rem; border-radius: 4px; border: 1px solid var(--border-color);
+            background-color: var(--card-bg); color: var(--text-color); font-size: 0.9rem; cursor: pointer;
+        }
+        .icon-btn {
+            background: none; border: none; font-size: 1.5rem; cursor: pointer;
+            padding: 0.2rem; border-radius: 4px; transition: transform 0.2s;
+        }
+        .icon-btn:hover { transform: scale(1.1); }
+
+        /* Settings Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--modal-overlay); display: flex; justify-content: center;
+            align-items: center; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content {
+            background-color: var(--card-bg); color: var(--text-color); padding: 1.5rem;
+            border-radius: var(--border-radius); width: 90%; max-width: 400px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2); border: 1px solid var(--border-color);
+            transform: translateY(-20px); transition: transform 0.2s ease;
+            max-height: 90vh; overflow-y: auto;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;
+        }
+        .modal-header h2 { font-size: 1.25rem; margin: 0; }
+        .close-btn {
+            background: none; border: none; color: var(--text-color); font-size: 1.2rem;
+            cursor: pointer; opacity: 0.7; padding: 0;
+        }
+        .close-btn:hover { opacity: 1; }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--border-color); }
+        .setting-toggle { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0; font-size: 1.05rem; cursor: pointer; border-bottom: 1px solid var(--border-color); }
+        .setting-toggle:last-child { border-bottom: none; }
+        .setting-toggle input[type="checkbox"] { width: 1.2rem; height: 1.2rem; cursor: pointer; }
+
+        /* Settings ZIP Input */
+        .zip-setting-container {
+            display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border-color);
+        }
+        .zip-setting-container label { font-weight: bold; flex-grow: 1; }
+        .zip-setting-container input {
+            width: 100px; padding: 0.4rem; border: 1px solid var(--border-color);
+            border-radius: 4px; background-color: var(--bg-color); color: var(--text-color);
+        }
+
+        /* Data Management Section inside Modal */
+        .data-management-row {
+            display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem; 
+            padding-top: 1rem; border-top: 1px solid var(--border-color); margin-top: 0.5rem;
+        }
+        .data-buttons { display: flex; gap: 0.5rem; }
+        .data-buttons button { flex: 1; }
+        .raw-data-container { display: none; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
+        .raw-data-container.active { display: flex; }
+        textarea.raw-data-text {
+            width: 100%; height: 120px; padding: 0.5rem; border-radius: 4px; border: 1px solid var(--border-color);
+            background-color: var(--bg-color); color: var(--text-color); font-family: monospace; font-size: 0.8rem; resize: vertical;
+        }
+        .btn-clear-cache {
+            background-color: var(--danger-color); color: white; width: 100%; padding: 0.6rem;
+            border: none; border-radius: var(--border-radius); cursor: pointer; font-weight: bold; margin-top: 0.5rem;
+        }
+        .btn-clear-cache:hover { background-color: var(--danger-hover); }
+
+        /* Weather Widget */
+        .weather-widget {
+            background-color: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: var(--border-radius); padding: 1rem; margin-bottom: 1.5rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: none; 
+        }
+        .weather-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1rem; border-bottom: 2px solid var(--primary-color); padding-bottom: 0.5rem;
+        }
+        .weather-title-group { display: flex; flex-direction: column; }
+        .weather-location { font-size: 1.25rem; font-weight: bold; margin: 0; }
+        .weather-timestamp { font-size: 0.75rem; opacity: 0.7; margin-top: 0.2rem; }
+        .weather-current-group { display: flex; align-items: center; gap: 0.75rem; }
+        .weather-current { font-size: 1.5rem; font-weight: bold; display: flex; align-items: center; gap: 0.5rem; }
+        .weather-forecast-container { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem; }
+        .weather-day {
+            flex: 1; min-width: 80px; background-color: var(--section-bg); border-radius: 6px;
+            padding: 0.75rem 0.5rem; text-align: center; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem;
+        }
+        .weather-day-name { font-weight: bold; }
+        .weather-day-icon { font-size: 1.5rem; }
+        .weather-day-temps { font-weight: 500; opacity: 0.8; }
+
+        /* Collapsible Sections Styling */
+        details.dashboard-section {
+            background-color: var(--section-bg); padding: 1rem;
+            border-radius: var(--border-radius); margin-bottom: 1.5rem; transition: background-color 0.3s;
+        }
+        summary { list-style: none; }
+        summary::-webkit-details-marker { display: none; }
+        summary.section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer; outline: none; padding-bottom: 0.5rem;
+        }
+        details[open] summary.section-header { border-bottom: 2px solid var(--border-color); margin-bottom: 1rem; }
+        .header-title { display: flex; align-items: center; gap: 0.5rem; }
+        .header-title h2 { font-size: 1.2rem; margin: 0; }
+        .toggle-icon { display: inline-block; transition: transform 0.2s ease; font-size: 0.9rem; color: var(--text-color); opacity: 0.7;}
+        details[open] .toggle-icon { transform: rotate(90deg); }
+        .header-actions { display: flex; gap: 0.4rem; align-items: center; }
+
+        /* Forms */
+        .input-form { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+        .form-row { display: flex; gap: 0.5rem; }
+        .form-row input { flex-grow: 1; }
+        input[type="text"], input[type="url"] {
+            padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--border-radius);
+            font-size: 1rem; width: 100%; background-color: var(--card-bg); color: var(--text-color);
+        }
+        button.primary-btn {
+            padding: 0.75rem; background-color: var(--primary-color); color: white;
+            border: none; border-radius: var(--border-radius); font-size: 1rem; cursor: pointer; transition: 0.2s ease;
+            font-weight: bold;
+        }
+        button.primary-btn:hover { background-color: var(--primary-hover); }
+        button.primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* Action Buttons */
+        .action-btn { padding: 0.4rem 0.6rem; font-size: 0.85rem; color: white; border: none; border-radius: 4px; cursor: pointer;}
+        .btn-news { background-color: var(--primary-color); }
+        .btn-news:hover { background-color: var(--primary-hover); }
+        .btn-refresh { background-color: var(--success-color); }
+        .btn-refresh:hover { background-color: var(--success-hover); }
+        .btn-refresh:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-delete { background-color: var(--danger-color); }
+        .btn-delete:hover { background-color: var(--danger-hover); }
+        .btn-secondary { background-color: var(--secondary-color); padding: 0.4rem 0.6rem; display: flex; align-items: center; justify-content: center; color: white; border: none; border-radius: var(--border-radius); cursor: pointer; font-weight: bold;}
+        .btn-secondary:hover { background-color: var(--secondary-hover); }
+        
+        .article-actions { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap;}
+        .btn-play { background-color: var(--primary-color); padding: 0.5rem 1rem;}
+        .btn-share { background-color: var(--section-bg); color: var(--text-color); border: 1px solid var(--border-color); }
+        .btn-share:hover { background-color: var(--border-color); }
+
+        /* Stock Grid */
+        .stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
+        .stock-item {
+            background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--border-radius);
+            padding: 0.75rem; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .stock-symbol { font-weight: bold; font-size: 1.1rem; }
+        .stock-price { font-size: 1.25rem; color: var(--success-color); margin: 0.2rem 0; font-weight: bold; }
+        .stock-time { font-size: 0.7rem; opacity: 0.7; margin-bottom: 0.5rem; }
+        .stock-actions { display: flex; justify-content: center; gap: 0.4rem; }
+
+        /* Shared Feed List Styling */
+        .saved-list { display: flex; flex-direction: column; gap: 0.5rem; }
+        .saved-list-item {
+            background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--border-radius);
+            padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 0.5rem;
+        }
+        .saved-list-item:hover { box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .list-info { display: flex; flex-direction: column; flex-grow: 1; overflow: hidden; }
+        .list-title { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .list-timestamp { font-size: 0.75rem; opacity: 0.7; margin-top: 0.2rem; }
+        .list-actions { display: flex; gap: 0.4rem; align-items: center;}
+
+        .empty-state {
+            grid-column: 1 / -1; text-align: center; opacity: 0.8; font-size: 0.9rem; padding: 1rem;
+            background: var(--empty-state-bg); border: 1px dashed var(--border-color); border-radius: var(--border-radius); line-height: 1.5;
+        }
+
+        /* Reading / Main Display Area */
+        .main-view-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+            margin-bottom: 1rem; border-bottom: 2px solid var(--primary-color); padding-bottom: 0.75rem;
+        }
+        .main-view-header-title { display: flex; flex-direction: column; gap: 0.2rem; }
+        .main-view-header h2 { font-size: 1.5rem; margin: 0; }
+        
+        #status-message { text-align: center; font-size: 0.95rem; opacity: 0.9; margin-bottom: 1rem; font-weight: bold; color: var(--primary-color); transition: color 0.3s; }
+        
+        .feed-item {
+            background-color: var(--card-bg); border: 1px solid var(--border-color); padding: 1.5rem;
+            border-radius: var(--border-radius); box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 1.5rem; overflow: hidden;
+            display: flex; flex-direction: column; transition: opacity 0.3s ease, background-color 0.3s ease;
+        }
+
+        /* Read Items styling */
+        .feed-item.is-read {
+            opacity: 0.65;
+            background-color: var(--section-bg);
+        }
+        .feed-item.is-read img {
+            filter: grayscale(50%);
+        }
+        #feed-container.hide-read .feed-item.is-read {
+            display: none !important;
+        }
+        
+        .feed-source-badge {
+            display: inline-block; background-color: var(--section-bg); padding: 0.2rem 0.6rem;
+            border-radius: 4px; font-size: 0.8rem; font-weight: bold; margin-bottom: 0.75rem; width: fit-content;
+        }
+        
+        .feed-item h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+        .feed-item h2 a { color: var(--primary-color); text-decoration: none; }
+        .feed-item h2 a:hover { text-decoration: underline; }
+        .feed-date { font-size: 0.85rem; opacity: 0.7; margin-bottom: 1rem; font-weight: 500;}
+        .feed-description { font-size: 1rem; line-height: 1.7;}
+        .feed-description img, .feed-description audio { max-width: 100%; height: auto; border-radius: 4px; margin-top: 0.5rem; }
+
+        /* View More Truncation Styles */
+        .feed-description-wrapper {
+            position: relative;
+            max-height: 250px;
+            overflow: hidden;
+        }
+        .feed-description-wrapper.expanded {
+            max-height: none;
+            overflow: visible;
+        }
+        .feed-description-fade {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: linear-gradient(to bottom, transparent, var(--card-bg));
+            pointer-events: none;
+        }
+        .feed-description-wrapper.expanded .feed-description-fade {
+            display: none;
+        }
+        .view-more-btn {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0.75rem 0 0 0;
+            font-size: 0.95rem;
+            display: none;
+            text-align: left;
+        }
+        .view-more-btn:hover {
+            text-decoration: underline;
+        }
+
+        /* Scroll to Top Button */
+        .scroll-to-top-btn {
+            position: fixed;
+            bottom: 5.5rem;
+            right: 1.5rem;
+            width: 3rem;
+            height: 3rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px);
+            transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s, background-color 0.2s;
+            z-index: 1500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .scroll-to-top-btn.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .scroll-to-top-btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-3px) scale(1.05);
+        }
+
+        /* Sticky Podcast Player */
+        #sticky-player {
+            position: fixed; bottom: 0; left: 0; width: 100%; background-color: var(--section-bg);
+            border-top: 3px solid var(--primary-color); padding: 0.75rem 1rem; box-shadow: 0 -4px 15px rgba(0,0,0,0.3);
+            transform: translateY(100%); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000; display: flex; flex-direction: column; gap: 0.5rem; max-height: 80vh;
+        }
+        #sticky-player.active { transform: translateY(0); }
+        #sticky-player.expanded { padding: 1.5rem; border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.5); gap: 1.5rem; }
+        
+        #player-art {
+            display: none; width: 140px; height: 140px; border-radius: 8px;
+            margin: 0 auto 1rem auto; object-fit: cover; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        #sticky-player.expanded #player-art.has-art { display: block; }
+
+        .player-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+        .player-title { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 1rem; color: var(--text-color); flex-grow: 1; }
+        #sticky-player.expanded .player-title { white-space: normal; font-size: 1.25rem; text-align: center; line-height: 1.4; padding-right: 0; }
+        .player-actions { display: flex; gap: 0.5rem; align-items: center; }
+        #sticky-player.expanded .player-header { align-items: flex-start; }
+        .control-icon-btn { background: none; border: none; color: var(--text-color); font-size: 1.2rem; cursor: pointer; padding: 0; opacity: 0.7; display: flex; align-items: center; justify-content: center; }
+        .control-icon-btn:hover { opacity: 1; transform: scale(1.1); }
+        .player-controls-wrapper { display: flex; align-items: center; gap: 0.5rem; width: 100%; }
+        #sticky-player.expanded .player-controls-wrapper { flex-direction: column; gap: 1.5rem; }
+        audio { flex-grow: 1; height: 40px; outline: none; border-radius: var(--border-radius); width: 100%; }
+        #sticky-player.expanded audio { height: 50px; transform: scale(1.02); }
+        .extra-controls { display: flex; gap: 0.5rem; }
+        #sticky-player.expanded .extra-controls { width: 100%; justify-content: center; gap: 1rem; }
+        .skip-btn {
+            background-color: var(--secondary-color); color: white; border: none; border-radius: var(--border-radius);
+            padding: 0.5rem 0.75rem; font-size: 0.9rem; font-weight: bold; cursor: pointer; white-space: nowrap;
+            height: 40px; display: flex; align-items: center; justify-content: center; transition: 0.2s;
+        }
+        .skip-btn:hover { background-color: var(--secondary-hover); }
+        #sticky-player.expanded .skip-btn { flex: 1; height: 50px; font-size: 1.1rem; }
+        #rewind-btn { display: none; }
+        #sticky-player.expanded #rewind-btn { display: flex; }
+
+        @media (min-width: 480px) {
+            .input-form { flex-direction: row; }
+            .input-form button.primary-btn { width: auto; padding: 0.75rem 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <h1>My Internet Content</h1>
+                <div class="header-controls">
+                    <select id="theme-selector" class="theme-select">
+                        <option value="light">Light Theme</option>
+                        <option value="dark">Dark Theme</option>
+                        <option value="dinosaur">Dino Theme</option>
+                    </select>
+                    <button id="settings-open-btn" class="icon-btn" title="Settings">⚙️</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="app-layout">
+            
+            <div id="weather-widget" class="weather-widget">
+                <div class="weather-header">
+                    <div class="weather-title-group">
+                        <h2 class="weather-location" id="weather-location">Loading Weather...</h2>
+                        <div class="weather-timestamp" id="weather-timestamp"></div>
+                    </div>
+                    <div class="weather-current-group">
+                        <div class="weather-current" id="weather-current">--°</div>
+                        <button id="refresh-weather-btn" class="action-btn btn-refresh" title="Refresh Weather">↻</button>
+                    </div>
+                </div>
+                <div class="weather-forecast-container" id="weather-forecast"></div>
+            </div>
+
+            <div class="sidebar">
+                
+                <details class="dashboard-section" id="stocks-details" open>
+                    <summary class="section-header">
+                        <div class="header-title">
+                            <span class="toggle-icon">▶</span>
+                            <h2>Market Tickers</h2>
+                        </div>
+                        <div class="header-actions">
+                            <button id="refresh-stocks-btn" class="action-btn btn-refresh" title="Refresh Stocks">↻</button>
+                        </div>
+                    </summary>
+                    <div class="section-content">
+                        <form class="input-form" id="stock-form">
+                            <div class="form-row">
+                                <input type="text" id="stock-symbol" placeholder="Ticker (e.g., AAPL)" required>
+                                <button type="submit" class="primary-btn">Add</button>
+                                <button type="button" id="api-key-btn" class="btn-secondary" title="Set API Key" style="padding: 0.5rem 1rem;">🔑</button>
+                            </div>
+                        </form>
+                        <div id="saved-stocks" class="stock-grid"></div>
+                    </div>
+                </details>
+
+                <details class="dashboard-section" id="bookmarks-details" open>
+                    <summary class="section-header">
+                        <div class="header-title">
+                            <span class="toggle-icon">▶</span>
+                            <h2>Bookmarks</h2>
+                        </div>
+                        <div class="header-actions">
+                            <button class="action-btn btn-secondary" title="Show Bookmarks in Feed" onclick="loadTheFeed(false, 'bookmarks'); event.stopPropagation();">Show in Feed</button>
+                        </div>
+                    </summary>
+                    <div class="section-content">
+                        <div id="saved-bookmarks" class="saved-list"></div>
+                    </div>
+                </details>
+
+                <details class="dashboard-section" id="bluesky-details" open>
+                    <summary class="section-header">
+                        <div class="header-title">
+                            <span class="toggle-icon">▶</span>
+                            <h2>Bluesky</h2>
+                        </div>
+                        <div class="header-actions">
+                            <button class="action-btn btn-secondary" title="Show Bluesky in Feed" onclick="loadTheFeed(false, 'bluesky'); event.stopPropagation();">Show in Feed</button>
+                            <button id="refresh-bluesky-btn" class="action-btn btn-refresh" title="Refresh Bluesky">↻</button>
+                        </div>
+                    </summary>
+                    <div class="section-content">
+                        <form class="input-form" id="bluesky-form">
+                            <div class="form-row">
+                                <input type="text" id="bluesky-search-input" placeholder="Search user (e.g. tech)" required>
+                                <button type="submit" class="primary-btn">Find</button>
+                            </div>
+                        </form>
+                        <div id="bsky-search-results" class="saved-list" style="display: none; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;"></div>
+                        <div id="saved-bluesky" class="saved-list"></div>
+                    </div>
+                </details>
+
+                <details class="dashboard-section" id="podcasts-details" open>
+                    <summary class="section-header">
+                        <div class="header-title">
+                            <span class="toggle-icon">▶</span>
+                            <h2>Podcasts</h2>
+                        </div>
+                        <div class="header-actions">
+                            <button class="action-btn btn-secondary" title="Show Podcasts in Feed" onclick="loadTheFeed(false, 'podcast'); event.stopPropagation();">Show in Feed</button>
+                            <button id="refresh-podcasts-btn" class="action-btn btn-refresh" title="Refresh Podcasts">↻</button>
+                        </div>
+                    </summary>
+                    <div class="section-content">
+                        <form class="input-form" id="podcast-form">
+                            <input type="url" id="podcast-url" placeholder="Enter Podcast RSS Feed URL" required>
+                            <button type="submit" class="primary-btn">Add</button>
+                        </form>
+                        <div id="saved-podcasts" class="saved-list"></div>
+                    </div>
+                </details>
+
+                <details class="dashboard-section" id="rss-details" open>
+                    <summary class="section-header">
+                        <div class="header-title">
+                            <span class="toggle-icon">▶</span>
+                            <h2>RSS Feeds</h2>
+                        </div>
+                        <div class="header-actions">
+                            <button class="action-btn btn-secondary" title="Show RSS in Feed" onclick="loadTheFeed(false, 'rss'); event.stopPropagation();">Show in Feed</button>
+                            <button id="refresh-rss-btn" class="action-btn btn-refresh" title="Refresh News">↻</button>
+                        </div>
+                    </summary>
+                    <div class="section-content">
+                        <form class="input-form" id="rss-form">
+                            <input type="url" id="rss-url" placeholder="Enter News RSS Feed URL" required>
+                            <button type="submit" class="primary-btn">Add</button>
+                        </form>
+                        <div id="saved-feeds" class="saved-list"></div>
+                    </div>
+                </details>
+            </div>
+
+            <div class="main-column" id="feed-column">
+                <div class="main-view-header">
+                    <div class="main-view-header-title">
+                        <h2 id="main-view-title">The Feed</h2>
+                        <label style="font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem; cursor: pointer; opacity: 0.8;">
+                            <input type="checkbox" id="toggle-show-read"> Show Read Content
+                        </label>
+                    </div>
+                    <button id="main-view-action-btn" class="primary-btn">↻ Refresh All Sources</button>
+                </div>
+                <div id="status-message"></div>
+                <main id="feed-container"></main>
+            </div>
+
+        </div> </div> <button id="scroll-to-top-btn" class="scroll-to-top-btn" title="Back to Top">↑</button>
+
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Dashboard Settings</h2>
+                <button id="settings-close-btn" class="close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+                
+                <div class="setting-row">
+                    <label for="timezone-select"><strong>Time Zone</strong></label>
+                    <select id="timezone-select" class="theme-select">
+                        <option value="auto">Auto (Local Device)</option>
+                        <option value="America/New_York">US Eastern (EST/EDT)</option>
+                        <option value="America/Chicago">US Central (CST/CDT)</option>
+                        <option value="America/Denver">US Mountain (MST/MDT)</option>
+                        <option value="America/Los_Angeles">US Pacific (PST/PDT)</option>
+                        <option value="UTC">UTC / GMT</option>
+                        <option value="Europe/London">London (GMT/BST)</option>
+                        <option value="Europe/Paris">Central Europe (CET/CEST)</option>
+                        <option value="Asia/Tokyo">Tokyo (JST)</option>
+                        <option value="Australia/Sydney">Sydney (AEST/AEDT)</option>
+                    </select>
+                </div>
+
+                <div class="setting-row">
+                    <label for="font-size-select"><strong>Font Size</strong></label>
+                    <select id="font-size-select" class="theme-select">
+                        <option value="small">Small</option>
+                        <option value="medium">Medium</option>
+                        <option value="large">Large</option>
+                    </select>
+                </div>
+                
+                <div class="zip-setting-container">
+                    <label for="weather-zip-input">Weather ZIP Code</label>
+                    <input type="text" id="weather-zip-input" placeholder="e.g. 90210" maxlength="10">
+                </div>
+
+                <label class="setting-toggle">
+                    <input type="checkbox" id="toggle-weather" checked> Show Weather Widget
+                </label>
+                <label class="setting-toggle">
+                    <input type="checkbox" id="toggle-feed" checked> Show The Feed
+                </label>
+                <label class="setting-toggle">
+                    <input type="checkbox" id="toggle-stocks"> Show Market Tickers
+                </label>
+                <label class="setting-toggle">
+                    <input type="checkbox" id="toggle-bookmarks"> Show Bookmarks
+                </label>
+                <label class="setting-toggle">
+                    <input type="checkbox" id="toggle-bluesky"> Show Bluesky
+                </label>
+                <label class="setting-toggle">
+                    <input type="checkbox" id="toggle-podcasts"> Show Podcasts
+                </label>
+                <label class="setting-toggle">
+                    <input type="checkbox" id="toggle-rss"> Show RSS Feeds
+                </label>
+
+                <div class="data-management-row">
+                    <strong style="margin-bottom: -0.25rem;">Data Management</strong>
+                    <div class="data-buttons">
+                        <button id="export-btn" class="btn-secondary" title="Save as file">⬇ File</button>
+                        <button id="import-trigger-btn" class="btn-secondary" title="Load from file">⬆ File</button>
+                        <button id="toggle-raw-btn" class="btn-secondary" title="Copy/Paste raw text">📄 Text</button>
+                        <input type="file" id="import-file" accept=".json" style="display: none;">
+                    </div>
+                    
+                    <div id="raw-data-container" class="raw-data-container">
+                        <textarea id="raw-data-text" class="raw-data-text" placeholder="Paste your backup JSON text here..."></textarea>
+                        <div class="data-buttons">
+                            <button id="copy-raw-btn" class="primary-btn">Copy to Clipboard</button>
+                            <button id="import-raw-btn" class="action-btn btn-delete">Import from Text</button>
+                        </div>
+                    </div>
+                    
+                    <button id="clear-cache-btn" class="btn-clear-cache" title="Clear downloaded articles">🗑️ Clear Download Cache</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="sticky-player">
+        <img id="player-art" src="" alt="Podcast Art">
+        <div class="player-header">
+            <span class="player-title" id="player-title">No track selected</span>
+            <div class="player-actions">
+                <button class="control-icon-btn" id="expand-player-btn" title="Expand Player">▲</button>
+                <button class="control-icon-btn" id="close-player-btn" title="Hide Player">✕</button>
+            </div>
+        </div>
+        <div class="player-controls-wrapper">
+            <audio id="main-audio-player" controls preload="metadata"></audio>
+            <div class="extra-controls">
+                <button id="rewind-btn" class="skip-btn" title="Rewind 15 seconds">↺ 15s</button>
+                <button id="skip-forward-btn" class="skip-btn" title="Skip forward 30 seconds">+30s ⏭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Shared Sharing Engine ---
+        async function shareContent(link, title, btnElement, event) {
+            if (event) event.stopPropagation();
+            
+            // Try Native Web Share API first (Best for Mobile)
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: title,
+                        url: link
+                    });
+                    return; 
+                } catch (err) {
+                    if (err.name !== 'AbortError') console.warn('Native share failed or unsupported context, falling back to clipboard.', err);
+                }
+            }
+
+            // Fallback to Clipboard (Desktop/Unsupported)
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(link).then(() => {
+                    if (btnElement) {
+                        const originalText = btnElement.textContent;
+                        btnElement.textContent = '✓ Copied!';
+                        setTimeout(() => btnElement.textContent = originalText, 2000);
+                    } else {
+                        alert("Link copied to clipboard!");
+                    }
+                }).catch(() => fallbackCopyTextToClipboard(link, btnElement));
+            } else {
+                fallbackCopyTextToClipboard(link, btnElement);
+            }
+        }
+
+        function fallbackCopyTextToClipboard(text, btnElement) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";  
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                if (btnElement) {
+                    const originalText = btnElement.textContent;
+                    btnElement.textContent = '✓ Copied!';
+                    setTimeout(() => btnElement.textContent = originalText, 2000);
+                } else {
+                    alert("Link copied to clipboard!");
+                }
+            } catch (err) {
+                console.error('Fallback: Oops, unable to copy', err);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // --- Universal Date Normalizer ---
+        function normalizeDate(dateStr) {
+            if (!dateStr) return new Date().toISOString();
+            
+            if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(dateStr.trim())) {
+                return new Date(dateStr.trim().replace(' ', 'T') + 'Z').toISOString();
+            }
+            
+            const parsed = new Date(dateStr);
+            return isNaN(parsed) ? new Date().toISOString() : parsed.toISOString();
+        }
+
+        // --- Universal Timezone Formatter ---
+        function formatAppDate(dateInput, formatType = 'datetime') {
+            if (!dateInput) return '';
+            const d = new Date(dateInput);
+            if (isNaN(d)) return String(dateInput);
+
+            const tz = localStorage.getItem('app_timezone') || 'auto';
+            let options = {};
+
+            if (formatType === 'datetime') {
+                options = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            } else if (formatType === 'date') {
+                options = { year: 'numeric', month: 'short', day: 'numeric' };
+            } else if (formatType === 'time') {
+                options = { hour: '2-digit', minute: '2-digit' };
+            }
+
+            if (tz !== 'auto') {
+                options.timeZone = tz;
+            }
+
+            return d.toLocaleString('en-US', options);
+        }
+
+        // --- Theme, Font & Timezone Management ---
+        const themeSelector = document.getElementById('theme-selector');
+        themeSelector.value = document.documentElement.getAttribute('data-theme');
+        themeSelector.addEventListener('change', (e) => {
+            const selectedTheme = e.target.value;
+            document.documentElement.setAttribute('data-theme', selectedTheme);
+            localStorage.setItem('app_theme', selectedTheme);
+        });
+
+        const fontSizeSelect = document.getElementById('font-size-select');
+        fontSizeSelect.value = document.documentElement.getAttribute('data-font-size');
+        fontSizeSelect.addEventListener('change', (e) => {
+            const selectedSize = e.target.value;
+            document.documentElement.setAttribute('data-font-size', selectedSize);
+            localStorage.setItem('app_font_size', selectedSize);
+        });
+
+        const timezoneSelect = document.getElementById('timezone-select');
+        timezoneSelect.value = localStorage.getItem('app_timezone') || 'auto';
+        timezoneSelect.addEventListener('change', (e) => {
+            localStorage.setItem('app_timezone', e.target.value);
+            window.location.reload(); 
+        });
+
+        // --- View Settings Management ---
+        const settingsModal = document.getElementById('settings-modal');
+        const settingsOpenBtn = document.getElementById('settings-open-btn');
+        const settingsCloseBtn = document.getElementById('settings-close-btn');
+        
+        const toggleWeather = document.getElementById('toggle-weather');
+        const weatherZipInput = document.getElementById('weather-zip-input');
+        const weatherWidget = document.getElementById('weather-widget');
+
+        const toggleFeed = document.getElementById('toggle-feed');
+        const sectionFeed = document.getElementById('feed-column');
+
+        const toggleStocks = document.getElementById('toggle-stocks');
+        const toggleBookmarks = document.getElementById('toggle-bookmarks');
+        const toggleBluesky = document.getElementById('toggle-bluesky');
+        const togglePodcasts = document.getElementById('toggle-podcasts');
+        const toggleRss = document.getElementById('toggle-rss');
+        
+        const sectionStocks = document.getElementById('stocks-details');
+        const sectionBookmarks = document.getElementById('bookmarks-details');
+        const sectionBluesky = document.getElementById('bluesky-details');
+        const sectionPodcasts = document.getElementById('podcasts-details');
+        const sectionRss = document.getElementById('rss-details');
+
+        const toggleShowRead = document.getElementById('toggle-show-read');
+        const feedContainer = document.getElementById('feed-container');
+
+        function applyViewSettings() {
+            let saved = JSON.parse(localStorage.getItem('app_view_settings'));
+            if (!saved || typeof saved !== 'object') saved = {};
+
+            toggleWeather.checked = saved.showWeather !== false;
+            toggleFeed.checked = saved.showFeed !== false;
+            toggleStocks.checked = saved.showStocks !== false;
+            toggleBookmarks.checked = saved.showBookmarks !== false; 
+            toggleBluesky.checked = saved.showBluesky !== false; 
+            togglePodcasts.checked = saved.showPodcasts !== false;
+            toggleRss.checked = saved.showRss !== false;
+            
+            // Read toggle defaults to false (hidden)
+            toggleShowRead.checked = saved.showReadArticles === true;
+            updateReadVisibility();
+
+            weatherZipInput.value = localStorage.getItem('app_weather_zip') || '';
+            weatherWidget.style.display = toggleWeather.checked ? 'block' : 'none';
+            
+            sectionFeed.style.display = toggleFeed.checked ? '' : 'none';
+
+            sectionStocks.style.display = toggleStocks.checked ? '' : 'none';
+            sectionBookmarks.style.display = toggleBookmarks.checked ? '' : 'none';
+            sectionBluesky.style.display = toggleBluesky.checked ? '' : 'none';
+            sectionPodcasts.style.display = togglePodcasts.checked ? '' : 'none';
+            sectionRss.style.display = toggleRss.checked ? '' : 'none';
+        }
+
+        function updateReadVisibility() {
+            if (toggleShowRead.checked) {
+                feedContainer.classList.remove('hide-read');
+            } else {
+                feedContainer.classList.add('hide-read');
+            }
+        }
+
+        toggleShowRead.addEventListener('change', () => {
+            saveViewSettings();
+            updateReadVisibility();
+        });
+
+        function saveViewSettings() {
+            const viewSettings = {
+                showWeather: toggleWeather.checked,
+                showFeed: toggleFeed.checked,
+                showStocks: toggleStocks.checked,
+                showBookmarks: toggleBookmarks.checked,
+                showBluesky: toggleBluesky.checked,
+                showPodcasts: togglePodcasts.checked,
+                showRss: toggleRss.checked,
+                showReadArticles: toggleShowRead.checked
+            };
+            localStorage.setItem('app_view_settings', JSON.stringify(viewSettings));
+            
+            const oldZip = localStorage.getItem('app_weather_zip');
+            const newZip = weatherZipInput.value.trim();
+            localStorage.setItem('app_weather_zip', newZip);
+            
+            applyViewSettings();
+
+            if (toggleWeather.checked && oldZip !== newZip) {
+                loadWeather(); 
+            }
+        }
+
+        settingsOpenBtn.addEventListener('click', () => settingsModal.classList.add('active'));
+        settingsCloseBtn.addEventListener('click', () => {
+            saveViewSettings();
+            settingsModal.classList.remove('active');
+        });
+        settingsModal.addEventListener('click', (e) => { 
+            if (e.target === settingsModal) {
+                saveViewSettings();
+                settingsModal.classList.remove('active'); 
+            }
+        });
+
+        // --- Export / Import / Cache Management ---
+        function getBackupPayload() {
+            return {
+                appVersion: "2.2",
+                timestamp: new Date().toISOString(),
+                payload: {
+                    my_rss_feeds: localStorage.getItem('my_rss_feeds'),
+                    my_podcasts: localStorage.getItem('my_podcasts'),
+                    my_bluesky: localStorage.getItem('my_bluesky'),
+                    my_stocks: localStorage.getItem('my_stocks'),
+                    my_bookmarks: localStorage.getItem('my_bookmarks'),
+                    my_read_articles: localStorage.getItem('my_read_articles'),
+                    app_theme: localStorage.getItem('app_theme'),
+                    app_font_size: localStorage.getItem('app_font_size'),
+                    app_timezone: localStorage.getItem('app_timezone'),
+                    app_view_settings: localStorage.getItem('app_view_settings'),
+                    app_weather_zip: localStorage.getItem('app_weather_zip'),
+                    finnhub_api_key: localStorage.getItem('finnhub_api_key')
+                }
+            };
+        }
+
+        const exportBtn = document.getElementById('export-btn');
+        const importTriggerBtn = document.getElementById('import-trigger-btn');
+        const importFile = document.getElementById('import-file');
+        const toggleRawBtn = document.getElementById('toggle-raw-btn');
+        const rawDataContainer = document.getElementById('raw-data-container');
+        const rawDataText = document.getElementById('raw-data-text');
+        const copyRawBtn = document.getElementById('copy-raw-btn');
+        const importRawBtn = document.getElementById('import-raw-btn');
+        const clearCacheBtn = document.getElementById('clear-cache-btn');
+
+        clearCacheBtn.addEventListener('click', () => {
+            if (confirm("Are you sure you want to clear your local article cache? \n\nThis will force the app to freshly redownload everything on the next refresh. Your saved sites, podcasts, and settings will NOT be deleted.")) {
+                localStorage.removeItem('app_feed_cache');
+                
+                if (Array.isArray(savedFeeds)) { savedFeeds.forEach(f => f.error = null); localStorage.setItem('my_rss_feeds', JSON.stringify(savedFeeds)); }
+                if (Array.isArray(savedPodcasts)) { savedPodcasts.forEach(p => p.error = null); localStorage.setItem('my_podcasts', JSON.stringify(savedPodcasts)); }
+                if (Array.isArray(savedBluesky)) { savedBluesky.forEach(b => b.error = null); localStorage.setItem('my_bluesky', JSON.stringify(savedBluesky)); }
+                
+                alert("Cache cleared! The dashboard will now reload.");
+                window.location.reload();
+            }
+        });
+
+        exportBtn.addEventListener('click', async () => {
+            const backupData = getBackupPayload();
+            const filename = `dashboard_backup_${new Date().toISOString().split('T')[0]}.json`;
+            const dataStr = JSON.stringify(backupData, null, 2);
+
+            try {
+                if (window.showSaveFilePicker) {
+                    const fileHandle = await window.showSaveFilePicker({
+                        suggestedName: filename,
+                        types: [{ description: 'JSON File', accept: { 'application/json': ['.json'] } }],
+                    });
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(dataStr);
+                    await writable.close();
+                    alert("Export successful! Backup saved to your chosen location.");
+                } else {
+                    const blob = new Blob([dataStr], { type: "application/json" });
+                    const url = URL.createObjectURL(blob);
+                    const dlAnchorElem = document.createElement('a');
+                    dlAnchorElem.setAttribute("href", url);
+                    dlAnchorElem.setAttribute("download", filename);
+                    dlAnchorElem.click();
+                    dlAnchorElem.remove();
+                    URL.revokeObjectURL(url); 
+                    alert(`Export successful!\n\nFilename: ${filename}\nLocation: Your default Downloads folder.`);
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('Export failed:', err);
+                    alert("An error occurred during export.");
+                }
+            }
+        });
+
+        importTriggerBtn.addEventListener('click', () => importFile.click());
+        importFile.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedJSON = JSON.parse(e.target.result);
+                    if (!importedJSON.payload) throw new Error("Invalid backup format. Missing payload data.");
+                    
+                    const payload = importedJSON.payload;
+                    for (const key in payload) {
+                        if (payload[key] !== null && payload[key] !== undefined) {
+                            localStorage.setItem(key, payload[key]);
+                        }
+                    }
+                    alert("Backup imported successfully! The dashboard will now reload.");
+                    window.location.reload(); 
+                } catch (err) {
+                    alert("Error importing data: " + err.message);
+                }
+                importFile.value = ''; 
+            };
+            reader.readAsText(file);
+        });
+
+        toggleRawBtn.addEventListener('click', () => {
+            rawDataContainer.classList.toggle('active');
+            if (rawDataContainer.classList.contains('active')) {
+                rawDataText.value = JSON.stringify(getBackupPayload(), null, 2);
+            }
+        });
+
+        copyRawBtn.addEventListener('click', () => {
+            rawDataText.select();
+            document.execCommand('copy');
+            const originalText = copyRawBtn.textContent;
+            copyRawBtn.textContent = '✓ Copied!';
+            setTimeout(() => copyRawBtn.textContent = originalText, 2000);
+        });
+
+        importRawBtn.addEventListener('click', () => {
+            if (!confirm("Are you sure you want to overwrite your current data with the text above?")) return;
+            try {
+                const importedJSON = JSON.parse(rawDataText.value);
+                if (!importedJSON.payload) throw new Error("Invalid backup format. Missing payload.");
+                
+                const payload = importedJSON.payload;
+                for (const key in payload) {
+                    if (payload[key] !== null && payload[key] !== undefined) {
+                        localStorage.setItem(key, payload[key]);
+                    }
+                }
+                alert("Text imported successfully! The dashboard will now reload.");
+                window.location.reload(); 
+            } catch (err) {
+                alert("Error importing text data: " + err.message);
+            }
+        });
+
+        // --- DOM Elements ---
+        const mainViewTitle = document.getElementById('main-view-title');
+        const mainViewActionBtn = document.getElementById('main-view-action-btn');
+        const statusMessage = document.getElementById('status-message');
+        
+        const rssForm = document.getElementById('rss-form');
+        const rssInput = document.getElementById('rss-url');
+        const savedFeedsContainer = document.getElementById('saved-feeds');
+        const refreshRssBtn = document.getElementById('refresh-rss-btn');
+
+        const podcastForm = document.getElementById('podcast-form');
+        const podcastInput = document.getElementById('podcast-url');
+        const savedPodcastsContainer = document.getElementById('saved-podcasts');
+        const refreshPodcastsBtn = document.getElementById('refresh-podcasts-btn');
+
+        const blueskyForm = document.getElementById('bluesky-form');
+        const blueskyInput = document.getElementById('bluesky-search-input');
+        const bskySearchResults = document.getElementById('bsky-search-results');
+        const savedBlueskyContainer = document.getElementById('saved-bluesky');
+        const refreshBlueskyBtn = document.getElementById('refresh-bluesky-btn');
+
+        const savedBookmarksContainer = document.getElementById('saved-bookmarks');
+
+        const stickyPlayer = document.getElementById('sticky-player');
+        const mainAudioPlayer = document.getElementById('main-audio-player');
+        const playerTitle = document.getElementById('player-title');
+        const closePlayerBtn = document.getElementById('close-player-btn');
+        const expandPlayerBtn = document.getElementById('expand-player-btn');
+        const skipForwardBtn = document.getElementById('skip-forward-btn');
+        const rewindBtn = document.getElementById('rewind-btn');
+
+        const stockForm = document.getElementById('stock-form');
+        const stockInput = document.getElementById('stock-symbol');
+        const savedStocksContainer = document.getElementById('saved-stocks');
+        const refreshStocksBtn = document.getElementById('refresh-stocks-btn');
+        const apiKeyBtn = document.getElementById('api-key-btn');
+        
+        const refreshWeatherBtn = document.getElementById('refresh-weather-btn');
+        const weatherLastUpdated = document.getElementById('weather-timestamp');
+        
+        const scrollToTopBtn = document.getElementById('scroll-to-top-btn');
+
+        // --- Safe State Initialization ---
+        let savedFeeds = JSON.parse(localStorage.getItem('my_rss_feeds'));
+        if (!Array.isArray(savedFeeds)) savedFeeds = [];
+
+        let savedPodcasts = JSON.parse(localStorage.getItem('my_podcasts'));
+        if (!Array.isArray(savedPodcasts)) savedPodcasts = [];
+
+        let savedBluesky = JSON.parse(localStorage.getItem('my_bluesky'));
+        if (!Array.isArray(savedBluesky)) savedBluesky = [];
+
+        let savedStocks = JSON.parse(localStorage.getItem('my_stocks'));
+        if (!Array.isArray(savedStocks)) savedStocks = [];
+
+        let savedBookmarks = JSON.parse(localStorage.getItem('my_bookmarks'));
+        if (!Array.isArray(savedBookmarks)) savedBookmarks = [];
+
+        let readArticles = JSON.parse(localStorage.getItem('my_read_articles'));
+        if (!Array.isArray(readArticles)) readArticles = [];
+        if (readArticles.length > 2000) readArticles = readArticles.slice(-2000); // Prevent memory bloat
+
+        let currentView = 'aggregated'; 
+        let currentFilterType = 'all';
+
+        function init() {
+            applyViewSettings(); 
+            
+            if (savedFeeds.length === 0 && savedPodcasts.length === 0 && savedBluesky.length === 0) {
+                savedFeeds.push({url: "https://techcrunch.com/feed/", title: "TechCrunch", lastUpdated: new Date().toISOString(), error: null});
+                savedPodcasts.push({url: "https://feeds.npr.org/510318/podcast.xml", title: "Up First", lastUpdated: new Date().toISOString(), error: null});
+                localStorage.setItem('my_rss_feeds', JSON.stringify(savedFeeds));
+                localStorage.setItem('my_podcasts', JSON.stringify(savedPodcasts));
+            }
+
+            renderSavedFeeds();
+            renderSavedPodcasts();
+            renderSavedBluesky();
+            renderSavedStocks();
+            renderSavedBookmarks();
+            
+            if (document.getElementById('toggle-weather').checked) loadWeather();
+
+            setInterval(() => { refreshAllStocks(); }, 1800000); 
+            setInterval(() => { if (document.getElementById('toggle-weather').checked) loadWeather(); }, 3600000); 
+
+            if (document.getElementById('toggle-feed').checked) loadTheFeed(false, 'all');
+
+            // Scroll to top logic
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 400) {
+                    scrollToTopBtn.classList.add('visible');
+                } else {
+                    scrollToTopBtn.classList.remove('visible');
+                }
+            });
+
+            scrollToTopBtn.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        }
+
+        // ==========================================
+        // WEATHER WIDGET (OPEN-METEO API)
+        // ==========================================
+        function getWeatherIcon(code) {
+            if (code === 0) return '☀️'; 
+            if (code === 1 || code === 2) return '⛅'; 
+            if (code === 3) return '☁️'; 
+            if (code === 45 || code === 48) return '🌫️'; 
+            if (code >= 51 && code <= 55) return '🌦️'; 
+            if (code >= 61 && code <= 65) return '🌧️'; 
+            if (code >= 71 && code <= 77) return '🌨️'; 
+            if (code >= 80 && code <= 82) return '🌧️'; 
+            if (code >= 95 && code <= 99) return '⛈️'; 
+            return '🌥️'; 
+        }
+
+        async function loadWeather() {
+            const zip = localStorage.getItem('app_weather_zip');
+            const locationEl = document.getElementById('weather-location');
+            const currentEl = document.getElementById('weather-current');
+            const forecastEl = document.getElementById('weather-forecast');
+
+            if (!zip) {
+                locationEl.textContent = "Weather Tracker";
+                currentEl.textContent = "";
+                weatherLastUpdated.textContent = "";
+                forecastEl.innerHTML = `<div class="empty-state" style="width:100%;">Enter a ZIP code in Settings ⚙️ to see local weather.</div>`;
+                return;
+            }
+
+            locationEl.textContent = `Loading ${zip}...`;
+            refreshWeatherBtn.disabled = true;
+            
+            try {
+                const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(zip)}&count=1&language=en&format=json`);
+                if (!geoRes.ok) throw new Error('Geocoding error');
+                const geoData = await geoRes.json();
+                
+                if (!geoData.results || geoData.results.length === 0) {
+                    throw new Error('ZIP not found');
+                }
+
+                const { latitude, longitude, name, admin1 } = geoData.results[0];
+                locationEl.textContent = `${name}${admin1 ? ', ' + admin1 : ''}`;
+
+                let tzParam = 'auto';
+                const appTz = localStorage.getItem('app_timezone') || 'auto';
+                if (appTz !== 'auto') {
+                    tzParam = encodeURIComponent(appTz);
+                }
+
+                const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=${tzParam}&temperature_unit=fahrenheit`);
+                if (!weatherRes.ok) throw new Error('Weather fetch error');
+                const wData = await weatherRes.json();
+
+                const currentTemp = Math.round(wData.current_weather.temperature);
+                const currentIcon = getWeatherIcon(wData.current_weather.weathercode);
+                currentEl.innerHTML = `${currentIcon} ${currentTemp}°F`;
+
+                const now = new Date();
+                weatherLastUpdated.textContent = `Updated: ${formatAppDate(now, 'time')}`;
+
+                forecastEl.innerHTML = '';
+                for (let i = 0; i < 5; i++) {
+                    const dateStr = wData.daily.time[i];
+                    const dateObj = new Date(dateStr + 'T00:00:00'); 
+                    
+                    const dayName = i === 0 ? 'Today' : dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+                    const maxT = Math.round(wData.daily.temperature_2m_max[i]);
+                    const minT = Math.round(wData.daily.temperature_2m_min[i]);
+                    const icon = getWeatherIcon(wData.daily.weathercode[i]);
+
+                    const dayDiv = document.createElement('div');
+                    dayDiv.className = 'weather-day';
+                    dayDiv.innerHTML = `
+                        <div class="weather-day-name">${dayName}</div>
+                        <div class="weather-day-icon">${icon}</div>
+                        <div class="weather-day-temps">H:${maxT}° L:${minT}°</div>
+                    `;
+                    forecastEl.appendChild(dayDiv);
+                }
+
+            } catch (err) {
+                locationEl.textContent = "Weather Error";
+                currentEl.textContent = "";
+                weatherLastUpdated.textContent = "";
+                forecastEl.innerHTML = `<div class="empty-state" style="width:100%;">Could not load weather for ${zip}. Check ZIP code.</div>`;
+            } finally {
+                refreshWeatherBtn.disabled = false;
+            }
+        }
+        
+        refreshWeatherBtn.addEventListener('click', loadWeather);
+
+        // ==========================================
+        // THE FEED (AGGREGATOR & FILTERING LOGIC)
+        // ==========================================
+        async function loadTheFeed(forceRefresh = false, filterType = 'all') {
+            currentFilterType = filterType;
+            currentView = filterType === 'all' ? 'aggregated' : `filtered-${filterType}`;
+            
+            let titleMap = {
+                'all': "The Feed",
+                'bookmarks': "Bookmarked Content",
+                'bluesky': "Bluesky Feed",
+                'podcast': "Podcast Feed",
+                'rss': "RSS News Feed"
+            };
+            mainViewTitle.textContent = titleMap[filterType] || "The Feed";
+            
+            if (filterType === 'all') {
+                mainViewActionBtn.textContent = forceRefresh ? "↻ Syncing..." : "↻ Refresh All Sources";
+                mainViewActionBtn.disabled = forceRefresh;
+                mainViewActionBtn.onclick = () => loadTheFeed(true, 'all');
+            } else {
+                mainViewActionBtn.textContent = "🔙 Back to The Feed";
+                mainViewActionBtn.disabled = false;
+                mainViewActionBtn.onclick = () => loadTheFeed(false, 'all');
+            }
+
+            let sourcesToLoad = [];
+            let bookmarksToLoad = [];
+
+            if (filterType === 'all' || filterType === 'rss') sourcesToLoad.push(...savedFeeds.map(f => ({ ...f, type: 'rss' })));
+            if (filterType === 'all' || filterType === 'podcast') sourcesToLoad.push(...savedPodcasts.map(f => ({ ...f, type: 'podcast' })));
+            if (filterType === 'all' || filterType === 'bluesky') sourcesToLoad.push(...savedBluesky.map(f => ({ ...f, type: 'bluesky' })));
+            
+            if (filterType === 'all' || filterType === 'bookmarks') {
+                bookmarksToLoad = savedBookmarks.map(b => ({
+                    title: b.title || 'Bookmark',
+                    link: b.link || '#',
+                    pubDate: b.date || new Date().toISOString(),
+                    description: (b.description || '<span style="opacity:0.6;">Content preview not available for this legacy bookmark.</span>') + `<br><br><em>★ Bookmarked on ${formatAppDate(b.date || new Date().toISOString(), 'date')}</em>`,
+                    sourceTitle: b.source || 'Saved Bookmark',
+                    feedType: b.type || 'rss',
+                    imageUrl: b.imageUrl || null,
+                    enclosure: b.audioUrl ? { link: b.audioUrl, type: 'audio/mpeg' } : null
+                }));
+            }
+
+            let cachedItems = JSON.parse(localStorage.getItem('app_feed_cache'));
+            if (!Array.isArray(cachedItems)) cachedItems = [];
+
+            if (filterType !== 'all' && filterType !== 'bookmarks') {
+                cachedItems = cachedItems.filter(item => item.feedType === filterType);
+            } else if (filterType === 'bookmarks') {
+                cachedItems = []; 
+            }
+            
+            if (cachedItems.length > 0 || bookmarksToLoad.length > 0) {
+                let initialItems = [...cachedItems, ...bookmarksToLoad];
+                const seenLinks = new Set();
+                initialItems = initialItems.filter(item => {
+                    if (seenLinks.has(item.link)) return false;
+                    seenLinks.add(item.link);
+                    return true;
+                });
+                
+                initialItems.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+                renderAggregatedArticles(initialItems);
+            } else if (sourcesToLoad.length === 0 && bookmarksToLoad.length === 0) {
+                feedContainer.innerHTML = '';
+                statusMessage.textContent = filterType === 'all' 
+                    ? 'Add some feeds or accounts to the sidebar to populate The Feed.' 
+                    : `No ${filterType} content to display.`;
+                statusMessage.style.color = 'var(--text-color)';
+                return;
+            }
+
+            if (filterType === 'bookmarks') {
+                statusMessage.textContent = '';
+                return; 
+            }
+
+            const showLoadingText = forceRefresh || (cachedItems.length === 0 && bookmarksToLoad.length === 0);
+            if (showLoadingText) {
+                statusMessage.textContent = forceRefresh ? 'Aggregating and syncing your content...' : `Loading ${titleMap[filterType]}...`;
+                statusMessage.style.color = 'var(--primary-color)';
+            } else {
+                statusMessage.textContent = ''; 
+            }
+
+            let allItems = [];
+            let loadedCount = 0;
+            let failureCount = 0;
+
+            for (const feed of sourcesToLoad) {
+                loadedCount++;
+                if (showLoadingText) statusMessage.textContent = `Syncing sources (${loadedCount}/${sourcesToLoad.length})...`;
+                
+                try {
+                    const data = await fetchFeedData(feed.url, feed.type, forceRefresh);
+                    
+                    let list;
+                    if (feed.type === 'rss') list = savedFeeds;
+                    else if (feed.type === 'podcast') list = savedPodcasts;
+                    else list = savedBluesky;
+
+                    const index = list.findIndex(f => f.url === feed.url);
+                    if (index >= 0) {
+                        list[index].lastUpdated = new Date().toISOString();
+                        list[index].error = null; // Clear previous errors
+                        if (feed.type !== 'bluesky') list[index].title = data.feed.title;
+                    }
+
+                    data.items.forEach(item => {
+                        item.sourceTitle = feed.type === 'bluesky' ? feed.title : data.feed.title;
+                        item.feedType = feed.type;
+                        item.feedUrl = feed.url;
+                        allItems.push(item);
+                    });
+                } catch(e) {
+                    console.error('Failed to load', feed.url, e);
+                    failureCount++;
+                    let list;
+                    if (feed.type === 'rss') list = savedFeeds;
+                    else if (feed.type === 'podcast') list = savedPodcasts;
+                    else list = savedBluesky;
+                    const index = list.findIndex(f => f.url === feed.url);
+                    if (index >= 0) list[index].error = e.message || 'Sync failed';
+                }
+            }
+
+            localStorage.setItem('my_rss_feeds', JSON.stringify(savedFeeds));
+            localStorage.setItem('my_podcasts', JSON.stringify(savedPodcasts));
+            localStorage.setItem('my_bluesky', JSON.stringify(savedBluesky));
+            renderSavedFeeds();
+            renderSavedPodcasts();
+            renderSavedBluesky();
+
+            allItems.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+            
+            if (filterType === 'all') {
+                localStorage.setItem('app_feed_cache', JSON.stringify(allItems.slice(0, 100)));
+            }
+            
+            let finalItems = [...allItems, ...bookmarksToLoad];
+            const finalSeenLinks = new Set();
+            finalItems = finalItems.filter(item => {
+                if (finalSeenLinks.has(item.link)) return false;
+                finalSeenLinks.add(item.link);
+                return true;
+            });
+            finalItems.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+
+            if (showLoadingText || forceRefresh) {
+                if (failureCount > 0) {
+                    statusMessage.textContent = `Updated ${sourcesToLoad.length - failureCount} sources. ${failureCount} failed.`;
+                    statusMessage.style.color = 'var(--danger-color)';
+                } else {
+                    statusMessage.textContent = 'Feed updated!';
+                    statusMessage.style.color = 'var(--primary-color)';
+                }
+                setTimeout(() => { if(statusMessage.textContent.includes('Feed updated') || statusMessage.textContent.includes('failed')) { statusMessage.textContent = ''; statusMessage.style.color = 'var(--primary-color)'; } }, 4000);
+            }
+            
+            renderAggregatedArticles(finalItems);
+
+            if (filterType === 'all') {
+                mainViewActionBtn.textContent = "↻ Refresh All Sources";
+                mainViewActionBtn.disabled = false;
+            }
+        }
+
+        // ==========================================
+        // RENDER TEMPLATES (UNIFIED & SAFE)
+        // ==========================================
+        function initViewMoreButtons() {
+            const items = document.querySelectorAll('.feed-item');
+            items.forEach(article => {
+                const wrapper = article.querySelector('.feed-description-wrapper');
+                const fade = article.querySelector('.feed-description-fade');
+                const btn = article.querySelector('.view-more-btn');
+                
+                if (wrapper && btn && fade) {
+                    if (wrapper.scrollHeight > wrapper.clientHeight + 10) {
+                        btn.style.display = 'block';
+                        btn.addEventListener('click', () => {
+                            if (wrapper.classList.contains('expanded')) {
+                                wrapper.classList.remove('expanded');
+                                btn.textContent = 'View More';
+                            } else {
+                                wrapper.classList.add('expanded');
+                                btn.textContent = 'View Less';
+                            }
+                        });
+                    } else {
+                        fade.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        function createHTMLArticleCard(item, itemType, displayTitle) {
+            const pubDate = formatAppDate(item.pubDate, 'datetime');
+
+            let sourceIcon = '📰';
+            if (itemType === 'podcast') sourceIcon = '🎧';
+            else if (itemType === 'bluesky') sourceIcon = '🦋';
+
+            const article = document.createElement('article');
+            article.className = 'feed-item';
+
+            // Check if this item has been read previously
+            const isRead = readArticles.includes(item.link);
+            if (isRead) {
+                article.classList.add('is-read');
+            }
+
+            let artHtml = '';
+            if (itemType === 'podcast' && item.imageUrl) {
+                artHtml = `<img src="${item.imageUrl}" alt="Podcast Art" style="width: 100px; height: 100px; border-radius: 8px; float: left; margin: 0 1rem 0.5rem 0; object-fit: cover; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">`;
+            }
+
+            article.innerHTML = `
+                <div class="feed-source-badge">${sourceIcon} ${displayTitle}</div>
+                <h2><a href="${item.link}" target="_blank" rel="noopener noreferrer">${item.title}</a></h2>
+                <div class="feed-date">${pubDate}</div>
+                <div class="feed-description-container" style="width: 100%;">
+                    <div class="feed-description-wrapper">
+                        ${artHtml}
+                        <div class="feed-description">${item.description}</div>
+                        <div class="feed-description-fade"></div>
+                    </div>
+                    <button class="view-more-btn">View More</button>
+                </div>
+            `;
+
+            const actionsDiv = document.createElement('div');
+            actionsDiv.className = 'article-actions';
+
+            // Mark as Read Button
+            const readBtn = document.createElement('button');
+            readBtn.className = 'btn-secondary btn-read';
+            readBtn.textContent = isRead ? 'Mark as Unread' : 'Mark as Read';
+            readBtn.addEventListener('click', () => {
+                const index = readArticles.indexOf(item.link);
+                let nowRead = false;
+                if (index >= 0) {
+                    readArticles.splice(index, 1);
+                } else {
+                    readArticles.push(item.link);
+                    nowRead = true;
+                }
+                localStorage.setItem('my_read_articles', JSON.stringify(readArticles));
+                readBtn.textContent = nowRead ? 'Mark as Unread' : 'Mark as Read';
+                
+                if (nowRead) {
+                    article.classList.add('is-read');
+                } else {
+                    article.classList.remove('is-read');
+                }
+            });
+            actionsDiv.appendChild(readBtn);
+
+            // Bookmark Button
+            const isBookmarked = savedBookmarks.some(b => b.link === item.link);
+            const bookmarkBtn = document.createElement('button');
+            bookmarkBtn.className = 'btn-secondary btn-bookmark';
+            bookmarkBtn.dataset.link = item.link;
+            bookmarkBtn.textContent = isBookmarked ? '★ Bookmarked' : '☆ Bookmark';
+            const currentFeedMeta = { title: displayTitle };
+            bookmarkBtn.addEventListener('click', () => toggleBookmark(item, currentFeedMeta, itemType, bookmarkBtn));
+            actionsDiv.appendChild(bookmarkBtn);
+
+            // Share Button
+            const shareBtn = document.createElement('button');
+            shareBtn.className = 'btn-secondary btn-share';
+            shareBtn.textContent = '🔗 Share';
+            shareBtn.title = 'Share this link';
+            shareBtn.addEventListener('click', (e) => shareContent(item.link, item.title, shareBtn, e));
+            actionsDiv.appendChild(shareBtn);
+
+            // Podcast Play Button
+            let hasAudio = false;
+            let audioLink = '';
+            if (itemType === 'podcast') {
+                if (item.enclosure && item.enclosure.link && (item.enclosure.type?.startsWith('audio') || item.enclosure.link.toLowerCase().includes('.mp3'))) {
+                    hasAudio = true;
+                    audioLink = item.enclosure.link;
+                } else if (item.link && item.link.toLowerCase().includes('.mp3')) {
+                    hasAudio = true;
+                    audioLink = item.link;
+                }
+            }
+
+            if (hasAudio) {
+                const playBtn = document.createElement('button');
+                playBtn.className = 'btn-secondary btn-play';
+                playBtn.textContent = '▶ Play Episode';
+                playBtn.addEventListener('click', () => playPodcast(audioLink, item.title, item.imageUrl));
+                actionsDiv.appendChild(playBtn);
+            }
+
+            article.appendChild(actionsDiv);
+            return article;
+        }
+
+        function renderAggregatedArticles(items) {
+            feedContainer.innerHTML = ''; 
+            if (items.length === 0) {
+                statusMessage.textContent = 'No content found in any of your sources.';
+                return;
+            }
+            const fragment = document.createDocumentFragment();
+            items.forEach(item => {
+                const displayTitle = item.sourceTitle || 'Unknown Source';
+                fragment.appendChild(createHTMLArticleCard(item, item.feedType, displayTitle));
+            });
+            feedContainer.appendChild(fragment);
+            initViewMoreButtons();
+        }
+
+        function renderArticles(feedMeta, items, type) {
+            feedContainer.innerHTML = ''; 
+            if (items.length === 0) {
+                statusMessage.textContent = 'No content found.';
+                return;
+            }
+            const fragment = document.createDocumentFragment();
+            items.forEach(item => {
+                const displayTitle = item.sourceTitle || feedMeta.title || 'Unknown Source';
+                const itemType = item.feedType || type;
+                fragment.appendChild(createHTMLArticleCard(item, itemType, displayTitle));
+            });
+            feedContainer.appendChild(fragment);
+            initViewMoreButtons();
+        }
+
+        // ==========================================
+        // SHARED NATIVE XML PARSER & BLUESKY LOGIC
+        // ==========================================
+        async function fetchFeedData(url, type, bypassCache = false) {
+            if (type === 'bluesky') {
+                let handle = url;
+                if (url.includes('bsky.app/profile/')) {
+                    handle = url.split('profile/')[1].replace('/rss', '').replace('/', '');
+                }
+
+                const res = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${handle}`);
+                if (!res.ok) throw new Error('Bluesky API error: ' + res.statusText);
+                const data = await res.json();
+                
+                const items = data.feed.map(f => {
+                    const post = f.post;
+                    const text = post.record.text || '';
+                    const postId = post.uri.split('/').pop();
+                    const link = `https://bsky.app/profile/${post.author.handle}/post/${postId}`;
+                    
+                    let imgHtml = '';
+                    if (post.embed) {
+                        if (post.embed.$type === 'app.bsky.embed.images#view' && post.embed.images) {
+                            post.embed.images.forEach(img => {
+                                imgHtml += `<br><img src="${img.thumb}" alt="${img.alt || ''}" style="max-width: 100%; border-radius: 8px; margin-top: 10px;">`;
+                            });
+                        } 
+                        else if (post.embed.$type === 'app.bsky.embed.external#view' && post.embed.external) {
+                            const ext = post.embed.external;
+                            if (ext.thumb) {
+                                imgHtml += `<br><a href="${ext.uri}" target="_blank"><img src="${ext.thumb}" style="max-width: 100%; border-radius: 8px; margin-top: 10px;"></a>`;
+                            }
+                            imgHtml += `<br><em>🔗 <a href="${ext.uri}" target="_blank">${ext.title}</a></em>`;
+                        } 
+                        else if (post.embed.$type === 'app.bsky.embed.record#view' && post.embed.record) {
+                            const quote = post.embed.record;
+                            if (quote.value && quote.value.text) {
+                                imgHtml += `<blockquote style="border-left: 3px solid var(--primary-color); margin-top: 10px; padding-left: 10px; opacity: 0.8;">
+                                    <strong>@${quote.author?.handle || 'user'}</strong>: ${quote.value.text}
+                                </blockquote>`;
+                            }
+                        }
+                        else if (post.embed.$type === 'app.bsky.embed.recordWithMedia#view') {
+                            if (post.embed.media && post.embed.media.images) {
+                                post.embed.media.images.forEach(img => {
+                                    imgHtml += `<br><img src="${img.thumb}" alt="${img.alt || ''}" style="max-width: 100%; border-radius: 8px; margin-top: 10px;">`;
+                                });
+                            }
+                            if (post.embed.record && post.embed.record.record && post.embed.record.record.value) {
+                                const quote = post.embed.record.record;
+                                imgHtml += `<blockquote style="border-left: 3px solid var(--primary-color); margin-top: 10px; padding-left: 10px; opacity: 0.8;">
+                                    <strong>@${quote.author?.handle || 'user'}</strong>: ${quote.value.text || ''}
+                                </blockquote>`;
+                            }
+                        }
+                    }
+
+                    let title = text.length > 60 ? text.substring(0, 60) + '...' : text;
+                    if (!title) title = `Post by @${post.author.handle}`;
+
+                    return {
+                        title: title,
+                        link: link,
+                        pubDate: normalizeDate(post.indexedAt || post.record.createdAt),
+                        description: text.replace(/\n/g, '<br>') + imgHtml,
+                        sourceTitle: post.author.displayName || post.author.handle,
+                        feedType: 'bluesky'
+                    };
+                });
+
+                const feedTitle = items.length > 0 ? items[0].sourceTitle : handle;
+
+                return {
+                    status: 'ok',
+                    feed: { title: feedTitle },
+                    items: items
+                };
+
+            } else {
+                const targetUrl = bypassCache ? (url + (url.includes('?') ? '&' : '?') + '_cb=' + Date.now()) : url;
+                const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
+                
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+                try {
+                    const response = await fetch(proxyUrl, { signal: controller.signal });
+                    clearTimeout(timeoutId);
+
+                    if (!response.ok) throw new Error('Network error: ' + response.statusText);
+                    const xmlText = await response.text();
+
+                    const parser = new DOMParser();
+                    const xmlDoc = parser.parseFromString(xmlText, "text/xml");
+
+                    const parseError = xmlDoc.querySelector("parsererror");
+                    if (parseError) throw new Error('Could not parse feed as valid XML.');
+
+                    const isAtom = xmlDoc.querySelector("feed") !== null;
+                    const entryNodes = isAtom ? xmlDoc.querySelectorAll("entry") : xmlDoc.querySelectorAll("item");
+                    const channelTitle = isAtom ? xmlDoc.querySelector("feed > title")?.textContent : xmlDoc.querySelector("channel > title")?.textContent;
+                    
+                    let channelImg = xmlDoc.querySelector("channel > image > url")?.textContent;
+                    if (!channelImg) {
+                        const channelTags = xmlDoc.querySelector("channel")?.childNodes || [];
+                        for (let i=0; i<channelTags.length; i++) {
+                            if (channelTags[i].nodeName === 'itunes:image') {
+                                channelImg = channelTags[i].getAttribute('href');
+                                break;
+                            }
+                        }
+                    }
+                    
+                    const items = Array.from(entryNodes).map(item => {
+                        const title = item.querySelector("title")?.textContent || 'Untitled';
+                        
+                        let link = '';
+                        if (isAtom) {
+                            const linkNode = Array.from(item.querySelectorAll("link")).find(l => l.getAttribute('rel') === 'alternate') || item.querySelector("link");
+                            link = linkNode ? linkNode.getAttribute('href') : '';
+                        } else {
+                            link = item.querySelector("link")?.textContent || '';
+                        }
+                        
+                        const pubDateStr = isAtom ? (item.querySelector("published")?.textContent || item.querySelector("updated")?.textContent) : item.querySelector("pubDate")?.textContent;
+                        
+                        let description = '';
+                        if (isAtom) {
+                            description = item.querySelector("content")?.textContent || item.querySelector("summary")?.textContent || '';
+                        } else {
+                            description = item.querySelector("description")?.textContent || '';
+                            const contentEncoded = item.getElementsByTagNameNS("*", "encoded")[0];
+                            if (contentEncoded) description = contentEncoded.textContent;
+                        }
+
+                        const enclosureNode = item.querySelector("enclosure");
+                        let enclosure = null;
+                        if (enclosureNode) {
+                            enclosure = { link: enclosureNode.getAttribute("url"), type: enclosureNode.getAttribute("type") || '' };
+                        } else if (isAtom) {
+                            const atomEnclosure = Array.from(item.querySelectorAll("link")).find(l => l.getAttribute('rel') === 'enclosure');
+                            if (atomEnclosure) {
+                                enclosure = { link: atomEnclosure.getAttribute('href'), type: atomEnclosure.getAttribute('type') || '' };
+                            }
+                        }
+
+                        let itemImg = '';
+                        const itemTags = item.childNodes || [];
+                        for (let i=0; i<itemTags.length; i++) {
+                            if (itemTags[i].nodeName === 'itunes:image') {
+                                itemImg = itemTags[i].getAttribute('href');
+                                break;
+                            }
+                        }
+                        const finalImg = itemImg || channelImg;
+
+                        return {
+                            title: title,
+                            link: link,
+                            pubDate: normalizeDate(pubDateStr),
+                            description: description,
+                            sourceTitle: channelTitle || 'Unknown Source',
+                            feedType: type,
+                            enclosure: enclosure,
+                            imageUrl: finalImg
+                        };
+                    });
+
+                    return {
+                        status: 'ok',
+                        feed: { title: channelTitle || 'RSS Feed' },
+                        items: items
+                    };
+
+                } catch (err) {
+                    clearTimeout(timeoutId);
+                    if (err.name === 'AbortError') throw new Error('Connection timed out. Server is too slow.');
+                    throw err;
+                }
+            }
+        }
+
+        function updateListState(type) {
+            if(type === 'rss') {
+                localStorage.setItem('my_rss_feeds', JSON.stringify(savedFeeds));
+                renderSavedFeeds();
+            } else if (type === 'podcast') {
+                localStorage.setItem('my_podcasts', JSON.stringify(savedPodcasts));
+                renderSavedPodcasts();
+            } else if (type === 'bluesky') {
+                localStorage.setItem('my_bluesky', JSON.stringify(savedBluesky));
+                renderSavedBluesky();
+            }
+        }
+
+        async function fetchAndSaveData(url, type, isBackground = false, bypassCache = false) {
+            if (!isBackground) { 
+                feedContainer.innerHTML = ''; 
+                statusMessage.textContent = 'Fetching...'; 
+                statusMessage.style.color = 'var(--primary-color)';
+                currentView = url;
+            }
+            try {
+                const data = await fetchFeedData(url, type, bypassCache);
+                
+                let list;
+                if (type === 'rss') list = savedFeeds;
+                else if (type === 'podcast') list = savedPodcasts;
+                else list = savedBluesky;
+                
+                const existingIndex = list.findIndex(f => f.url === url);
+                const now = new Date().toISOString();
+                
+                if (existingIndex >= 0) {
+                    list[existingIndex].lastUpdated = now;
+                    list[existingIndex].error = null;
+                    if (type !== 'bluesky') list[existingIndex].title = data.feed.title;
+                } else {
+                    list.push({ url, title: data.feed.title || 'Unknown', lastUpdated: now, error: null });
+                }
+                
+                updateListState(type);
+
+                if (!isBackground || currentView === url) {
+                    mainViewTitle.textContent = (type === 'bluesky' && existingIndex >= 0) ? list[existingIndex].title : data.feed.title;
+                    mainViewActionBtn.textContent = "🔙 Back to The Feed";
+                    mainViewActionBtn.onclick = () => loadTheFeed(false, 'all');
+                    
+                    renderArticles({ title: mainViewTitle.textContent }, data.items, type);
+                    statusMessage.textContent = '';
+                    if (!isBackground) collapseMenusOnMobile();
+                }
+                return true;
+            } catch (error) {
+                let list;
+                if (type === 'rss') list = savedFeeds;
+                else if (type === 'podcast') list = savedPodcasts;
+                else list = savedBluesky;
+                
+                const existingIndex = list.findIndex(f => f.url === url);
+                if (existingIndex >= 0) {
+                    list[existingIndex].error = error.message || 'Unknown error';
+                    updateListState(type);
+                }
+
+                if (!isBackground) {
+                    statusMessage.textContent = `Error: ${error.message}`;
+                    statusMessage.style.color = 'var(--danger-color)';
+                }
+                return false;
+            }
+        }
+
+        function collapseMenusOnMobile() {
+            if(window.innerWidth < 1024) {
+                document.getElementById('stocks-details').removeAttribute('open');
+                document.getElementById('bookmarks-details').removeAttribute('open');
+                document.getElementById('bluesky-details').removeAttribute('open');
+                document.getElementById('podcasts-details').removeAttribute('open');
+                document.getElementById('rss-details').removeAttribute('open');
+            }
+        }
+
+        function loadAndDisplayFeed(url, type) {
+            fetchAndSaveData(url, type, false, false);
+            window.scrollTo({ top: 0, behavior: 'smooth' }); 
+        }
+
+        // ==========================================
+        // BOOKMARKS LOGIC
+        // ==========================================
+        function toggleBookmark(item, feedMeta, type, btnElement) {
+            try {
+                const index = savedBookmarks.findIndex(b => b.link === item.link);
+                let isNowBookmarked = false;
+                
+                if (index >= 0) {
+                    savedBookmarks.splice(index, 1);
+                    isNowBookmarked = false;
+                } else {
+                    let audioUrl = null;
+                    if (type === 'podcast') {
+                         if (item.enclosure && item.enclosure.link) audioUrl = item.enclosure.link;
+                         else if (item.link && item.link.toLowerCase().includes('.mp3')) audioUrl = item.link;
+                    }
+                    
+                    savedBookmarks.push({
+                        title: item.title || 'Untitled',
+                        link: item.link || '#',
+                        type: type || 'rss',
+                        source: feedMeta && feedMeta.title ? feedMeta.title : 'Unknown Source',
+                        date: normalizeDate(item.pubDate),
+                        description: item.description || '',
+                        audioUrl: audioUrl,
+                        imageUrl: item.imageUrl || null
+                    });
+                    isNowBookmarked = true;
+                }
+                
+                localStorage.setItem('my_bookmarks', JSON.stringify(savedBookmarks));
+                renderSavedBookmarks();
+                
+                document.querySelectorAll('.btn-bookmark').forEach(btn => {
+                    if (btn.dataset.link === item.link) {
+                        btn.textContent = isNowBookmarked ? '★ Bookmarked' : '☆ Bookmark';
+                    }
+                });
+                
+                if (!isNowBookmarked && currentFilterType === 'bookmarks') {
+                    loadTheFeed(false, 'bookmarks');
+                }
+            } catch(e) { console.error("Error toggling bookmark:", e); }
+        }
+
+        function renderSavedBookmarks() {
+            savedBookmarksContainer.innerHTML = '';
+            if (!Array.isArray(savedBookmarks) || savedBookmarks.length === 0) {
+                savedBookmarksContainer.innerHTML = `<div class="empty-state">No bookmarks saved yet. Read an article or listen to a podcast and click the Bookmark button!</div>`;
+                return;
+            }
+
+            [...savedBookmarks].reverse().forEach(bm => {
+                try {
+                    const item = document.createElement('div'); 
+                    item.className = 'saved-list-item';
+                    
+                    const bmType = bm.type || 'rss';
+                    const icon = bmType === 'podcast' ? '🎧' : (bmType === 'bluesky' ? '🦋' : '📰');
+                    const time = formatAppDate(bm.date || new Date().toISOString(), 'date');
+                    
+                    let playHtml = '';
+                    const safeTitle = (bm.title || 'Saved Item').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    const safeLink = (bm.link || '#').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                    if (bmType === 'podcast' && bm.audioUrl) {
+                        const safeAudio = (bm.audioUrl || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        const safeImg = (bm.imageUrl || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        playHtml = `<button class="action-btn btn-refresh" style="margin-right: 0.25rem; padding: 0.2rem 0.5rem;" title="Play" onclick="playPodcast('${safeAudio}', '${safeTitle}', '${safeImg}'); event.stopPropagation();">▶</button>`;
+                    }
+
+                    const shareHtml = `<button class="action-btn btn-secondary" style="margin-right: 0.25rem; padding: 0.2rem 0.5rem;" title="Share" onclick="shareContent('${safeLink}', '${safeTitle}', null, event)">🔗</button>`;
+
+                    const displayTitle = (bm.title || 'Saved Item').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    const displaySource = (bm.source || 'Unknown').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+                    item.innerHTML = `
+                        <div class="list-info" onclick="window.open('${safeLink}', '_blank')">
+                            <div class="list-title">${icon} ${displayTitle}</div>
+                            <div class="list-timestamp">${displaySource} • ${time}</div>
+                        </div>
+                        <div class="list-actions">
+                            ${playHtml}
+                            ${shareHtml}
+                            <button class="action-btn btn-delete" style="padding: 0.2rem 0.5rem;" onclick="removeBookmark('${safeLink}', event)">✕</button>
+                        </div>
+                    `;
+                    savedBookmarksContainer.appendChild(item);
+                } catch(e) { console.warn('Skipped corrupted bookmark', e); }
+            });
+        }
+
+        function removeBookmark(link, event) {
+            event.stopPropagation();
+            savedBookmarks = savedBookmarks.filter(b => b.link !== link);
+            localStorage.setItem('my_bookmarks', JSON.stringify(savedBookmarks));
+            renderSavedBookmarks();
+
+            document.querySelectorAll('.btn-bookmark').forEach(btn => {
+                if (btn.dataset.link === link) {
+                    btn.textContent = '☆ Bookmark';
+                }
+            });
+            
+            if (currentFilterType === 'bookmarks') loadTheFeed(false, 'bookmarks');
+        }
+
+        // --- RSS Specific UI ---
+        rssForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const url = rssInput.value.trim();
+            if (url) { loadAndDisplayFeed(url, 'rss'); rssInput.value = ''; }
+        });
+
+        function renderSavedFeeds() {
+            savedFeedsContainer.innerHTML = '';
+            if (!Array.isArray(savedFeeds) || savedFeeds.length === 0) {
+                savedFeedsContainer.innerHTML = `<div class="empty-state">No RSS feeds added.</div>`;
+                return;
+            }
+            savedFeeds.forEach(feed => {
+                try {
+                    const item = document.createElement('div'); item.className = 'saved-list-item';
+                    const time = formatAppDate(feed.lastUpdated, 'datetime');
+                    const safeUrl = (feed.url || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    const displayTitle = (feed.title || 'RSS Feed').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    const errorBadge = feed.error ? `<span style="color: var(--danger-color); font-weight: bold;" title="${feed.error.replace(/"/g, '&quot;')}">⚠️ Failed</span>` : `Synced: ${time}`;
+
+                    item.innerHTML = `
+                        <div class="list-info" onclick="loadAndDisplayFeed('${safeUrl}', 'rss')">
+                            <div class="list-title">${displayTitle}</div><div class="list-timestamp">${errorBadge}</div></div>
+                        <div class="list-actions"><button class="action-btn btn-delete" onclick="removeFeed('${safeUrl}', 'rss', event)">✕</button></div>`;
+                    savedFeedsContainer.appendChild(item);
+                } catch(e) { console.warn('Skipped corrupted RSS feed', e); }
+            });
+        }
+
+        refreshRssBtn.addEventListener('click', async (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (savedFeeds.length === 0) return;
+            refreshRssBtn.disabled = true;
+            let successCount = 0; let failCount = 0;
+            for (const feed of savedFeeds) {
+                const ok = await fetchAndSaveData(feed.url, 'rss', true, true);
+                if (ok) successCount++; else failCount++;
+            }
+            if(currentView === 'aggregated' || currentView === 'filtered-rss') loadTheFeed(false, currentFilterType);
+            
+            statusMessage.style.color = failCount > 0 ? 'var(--danger-color)' : 'var(--primary-color)';
+            statusMessage.textContent = failCount > 0 ? `Updated ${successCount} RSS feeds. ${failCount} failed.` : 'RSS Feeds updated!';
+            setTimeout(() => { if (statusMessage.textContent.includes('RSS Feeds updated') || statusMessage.textContent.includes('failed')) { statusMessage.textContent = ''; statusMessage.style.color = 'var(--primary-color)'; } }, 4000);
+            refreshRssBtn.disabled = false;
+        });
+
+        // --- Podcast Specific UI ---
+        podcastForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const url = podcastInput.value.trim();
+            if (url) { loadAndDisplayFeed(url, 'podcast'); podcastInput.value = ''; }
+        });
+
+        function renderSavedPodcasts() {
+            savedPodcastsContainer.innerHTML = '';
+            if (!Array.isArray(savedPodcasts) || savedPodcasts.length === 0) {
+                savedPodcastsContainer.innerHTML = `<div class="empty-state">No podcasts added.</div>`;
+                return;
+            }
+            savedPodcasts.forEach(pod => {
+                try {
+                    const item = document.createElement('div'); item.className = 'saved-list-item';
+                    const time = formatAppDate(pod.lastUpdated, 'datetime');
+                    const safeUrl = (pod.url || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    const displayTitle = (pod.title || 'Podcast').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    const errorBadge = pod.error ? `<span style="color: var(--danger-color); font-weight: bold;" title="${pod.error.replace(/"/g, '&quot;')}">⚠️ Failed</span>` : `Synced: ${time}`;
+
+                    item.innerHTML = `
+                        <div class="list-info" onclick="loadAndDisplayFeed('${safeUrl}', 'podcast')">
+                            <div class="list-title">🎧 ${displayTitle}</div><div class="list-timestamp">${errorBadge}</div></div>
+                        <div class="list-actions"><button class="action-btn btn-delete" onclick="removeFeed('${safeUrl}', 'podcast', event)">✕</button></div>`;
+                    savedPodcastsContainer.appendChild(item);
+                } catch(e) { console.warn('Skipped corrupted podcast', e); }
+            });
+        }
+
+        refreshPodcastsBtn.addEventListener('click', async (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (savedPodcasts.length === 0) return;
+            refreshPodcastsBtn.disabled = true;
+            let successCount = 0; let failCount = 0;
+            for (const pod of savedPodcasts) {
+                const ok = await fetchAndSaveData(pod.url, 'podcast', true, true);
+                if (ok) successCount++; else failCount++;
+            }
+            if(currentView === 'aggregated' || currentView === 'filtered-podcast') loadTheFeed(false, currentFilterType);
+            
+            statusMessage.style.color = failCount > 0 ? 'var(--danger-color)' : 'var(--primary-color)';
+            statusMessage.textContent = failCount > 0 ? `Updated ${successCount} podcasts. ${failCount} failed.` : 'Podcasts updated!';
+            setTimeout(() => { if (statusMessage.textContent.includes('Podcasts updated') || statusMessage.textContent.includes('failed')) { statusMessage.textContent = ''; statusMessage.style.color = 'var(--primary-color)'; } }, 4000);
+            refreshPodcastsBtn.disabled = false;
+        });
+
+        // --- Audio Player Logic ---
+        function playPodcast(audioUrl, title, imageUrl) {
+            mainAudioPlayer.src = audioUrl;
+            playerTitle.textContent = title;
+            
+            const playerArt = document.getElementById('player-art');
+            if (imageUrl && imageUrl !== 'null') {
+                playerArt.src = imageUrl;
+                playerArt.classList.add('has-art');
+            } else {
+                playerArt.src = '';
+                playerArt.classList.remove('has-art');
+            }
+
+            stickyPlayer.classList.add('active');
+            stickyPlayer.classList.remove('expanded');
+            expandPlayerBtn.textContent = '▲';
+            mainAudioPlayer.play();
+        }
+
+        expandPlayerBtn.addEventListener('click', () => {
+            stickyPlayer.classList.toggle('expanded');
+            expandPlayerBtn.textContent = stickyPlayer.classList.contains('expanded') ? '▼' : '▲';
+        });
+
+        closePlayerBtn.addEventListener('click', () => {
+            stickyPlayer.classList.remove('active', 'expanded');
+            expandPlayerBtn.textContent = '▲';
+            mainAudioPlayer.pause();
+        });
+
+        skipForwardBtn.addEventListener('click', () => {
+            if (mainAudioPlayer.readyState > 0) mainAudioPlayer.currentTime = Math.min(mainAudioPlayer.currentTime + 30, mainAudioPlayer.duration);
+        });
+
+        rewindBtn.addEventListener('click', () => {
+            if (mainAudioPlayer.readyState > 0) mainAudioPlayer.currentTime = Math.max(mainAudioPlayer.currentTime - 15, 0);
+        });
+
+        function removeFeed(url, type, event) {
+            event.stopPropagation();
+            if (type === 'rss') savedFeeds = savedFeeds.filter(f => f.url !== url);
+            if (type === 'podcast') savedPodcasts = savedPodcasts.filter(f => f.url !== url);
+            if (type === 'bluesky') savedBluesky = savedBluesky.filter(f => f.url !== url);
+            updateListState(type);
+            
+            if (currentView === url) {
+                loadTheFeed(false, 'all'); 
+            } else if (currentView === 'aggregated' || currentView.startsWith('filtered')) {
+                loadTheFeed(false, currentFilterType);
+            }
+        }
+
+        // ==========================================
+        // BLUESKY LOGIC
+        // ==========================================
+        blueskyForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = blueskyInput.value.trim();
+            if (!query) return;
+
+            bskySearchResults.style.display = 'flex';
+            bskySearchResults.style.flexDirection = 'column';
+            bskySearchResults.innerHTML = '<div class="empty-state">Searching...</div>';
+
+            try {
+                const res = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActorsTypeahead?q=${encodeURIComponent(query)}`);
+                if (!res.ok) throw new Error('Search failed');
+                const data = await res.json();
+                
+                bskySearchResults.innerHTML = '';
+                if (!data.actors || data.actors.length === 0) {
+                    bskySearchResults.innerHTML = `
+                        <div class="empty-state">No users found.</div>
+                        <button class="action-btn btn-secondary" style="margin-top:0.5rem;" onclick="document.getElementById('bsky-search-results').style.display='none';">Close</button>
+                    `;
+                    return;
+                }
+
+                const closeBtn = document.createElement('button');
+                closeBtn.className = 'action-btn btn-delete';
+                closeBtn.style.alignSelf = 'flex-end';
+                closeBtn.style.marginBottom = '0.5rem';
+                closeBtn.textContent = '✕ Close Search';
+                closeBtn.onclick = () => { bskySearchResults.style.display = 'none'; blueskyInput.value = ''; };
+                bskySearchResults.appendChild(closeBtn);
+
+                data.actors.slice(0, 5).forEach(actor => {
+                    const item = document.createElement('div');
+                    item.className = 'saved-list-item';
+                    const avatar = actor.avatar ? `<img src="${actor.avatar}" style="width:24px;height:24px;border-radius:50%;margin-right:8px;vertical-align:middle;">` : '🦋 ';
+                    const safeName = (actor.displayName || actor.handle || 'User').replace(/'/g, "\\'");
+                    const safeHandle = (actor.handle || 'unknown').replace(/'/g, "\\'");
+
+                    item.innerHTML = `
+                        <div class="list-info" style="pointer-events: none;">
+                            <div class="list-title" style="display:flex;align-items:center;">${avatar} ${actor.displayName || actor.handle}</div>
+                            <div class="list-timestamp">@${actor.handle}</div>
+                        </div>
+                        <button class="action-btn btn-refresh" onclick="addBlueskyUser('${safeHandle}', '${safeName}')">+ Add</button>
+                    `;
+                    bskySearchResults.appendChild(item);
+                });
+
+            } catch(e) {
+                bskySearchResults.innerHTML = `
+                    <div class="empty-state">Error: ${e.message}</div>
+                    <button class="action-btn btn-secondary" style="margin-top:0.5rem;" onclick="document.getElementById('bsky-search-results').style.display='none';">Close</button>
+                `;
+            }
+        });
+
+        function addBlueskyUser(handle, title) {
+            const url = `https://bsky.app/profile/${handle}/rss`;
+            if (!savedBluesky.find(b => b.handle === handle || b.url === url)) {
+                savedBluesky.push({ handle, title, url, lastUpdated: new Date().toISOString(), error: null });
+                localStorage.setItem('my_bluesky', JSON.stringify(savedBluesky));
+                renderSavedBluesky();
+                if (currentView === 'aggregated' || currentView === 'filtered-bluesky') loadTheFeed(false, currentFilterType); 
+            }
+            bskySearchResults.style.display = 'none';
+            blueskyInput.value = '';
+        }
+
+        function renderSavedBluesky() {
+            savedBlueskyContainer.innerHTML = '';
+            if (!Array.isArray(savedBluesky) || savedBluesky.length === 0) {
+                savedBlueskyContainer.innerHTML = `<div class="empty-state">No Bluesky users added. Search above to find accounts to follow.</div>`;
+                return;
+            }
+            savedBluesky.forEach(user => {
+                try {
+                    const item = document.createElement('div'); item.className = 'saved-list-item';
+                    
+                    let displayHandle = user.handle || 'Unknown';
+                    if (!user.handle && user.url && user.url.includes('profile/')) {
+                        displayHandle = user.url.split('profile/')[1].replace('/rss', '').replace('/', '');
+                    }
+
+                    const safeUrl = (user.url || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    const safeTitle = (user.title || displayHandle).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    const errorBadge = user.error ? `<span style="color: var(--danger-color); font-weight: bold;" title="${user.error.replace(/"/g, '&quot;')}">⚠️ Failed</span>` : `@${displayHandle}`;
+
+                    item.innerHTML = `
+                        <div class="list-info" onclick="loadAndDisplayFeed('${safeUrl}', 'bluesky')">
+                            <div class="list-title">🦋 ${safeTitle}</div>
+                            <div class="list-timestamp">${errorBadge}</div>
+                        </div>
+                        <div class="list-actions"><button class="action-btn btn-delete" onclick="removeFeed('${safeUrl}', 'bluesky', event)">✕</button></div>`;
+                    savedBlueskyContainer.appendChild(item);
+                } catch(e) { console.warn('Skipped corrupted bluesky account', e); }
+            });
+        }
+
+        refreshBlueskyBtn.addEventListener('click', async (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (savedBluesky.length === 0) return;
+            refreshBlueskyBtn.disabled = true;
+            let successCount = 0; let failCount = 0;
+            for (const bsky of savedBluesky) {
+                const ok = await fetchAndSaveData(bsky.url, 'bluesky', true, true);
+                if (ok) successCount++; else failCount++;
+            }
+            if(currentView === 'aggregated' || currentView === 'filtered-bluesky') loadTheFeed(false, currentFilterType);
+            
+            statusMessage.style.color = failCount > 0 ? 'var(--danger-color)' : 'var(--primary-color)';
+            statusMessage.textContent = failCount > 0 ? `Updated ${successCount} accounts. ${failCount} failed.` : 'Bluesky accounts updated!';
+            setTimeout(() => { if (statusMessage.textContent.includes('Bluesky accounts updated') || statusMessage.textContent.includes('failed')) { statusMessage.textContent = ''; statusMessage.style.color = 'var(--primary-color)'; } }, 4000);
+            refreshBlueskyBtn.disabled = false;
+        });
+
+        // ==========================================
+        // STOCKS LOGIC & NEWS (FINNHUB API)
+        // ==========================================
+        function updateStockState() { localStorage.setItem('my_stocks', JSON.stringify(savedStocks)); renderSavedStocks(); }
+
+        apiKeyBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const newKey = prompt("Enter your free Finnhub.io API Key:", localStorage.getItem('finnhub_api_key') || '');
+            if (newKey !== null) localStorage.setItem('finnhub_api_key', newKey.trim());
+        });
+
+        stockForm.addEventListener('submit', (e) => {
+            e.preventDefault(); const symbol = stockInput.value.trim().toUpperCase();
+            if (symbol) { fetchAndSaveStock(symbol); stockInput.value = ''; }
+        });
+
+        async function fetchAndSaveStock(symbol) {
+            let apiKey = localStorage.getItem('finnhub_api_key');
+            if (!apiKey) {
+                apiKey = prompt("Please enter a free API key from finnhub.io:");
+                if (!apiKey) return;
+                localStorage.setItem('finnhub_api_key', apiKey.trim());
+            }
+
+            try {
+                const response = await fetch(`https://finnhub.io/api/v1/quote?symbol=${symbol}&token=${apiKey}`);
+                if (response.status === 401) { localStorage.removeItem('finnhub_api_key'); throw new Error('Invalid API Key.'); }
+                if (!response.ok) throw new Error('Network error.');
+                
+                const data = await response.json();
+                if (!data.c || data.c === 0) throw new Error('Invalid symbol or not found.');
+
+                const now = new Date().toISOString();
+                const existingIndex = savedStocks.findIndex(s => s.symbol === symbol);
+                if (existingIndex >= 0) {
+                    savedStocks[existingIndex].price = data.c;
+                    savedStocks[existingIndex].lastUpdated = now;
+                } else {
+                    savedStocks.push({ symbol, price: data.c, lastUpdated: now });
+                }
+                
+                updateStockState();
+            } catch (error) {
+                alert(`Error fetching ${symbol}: ${error.message}`);
+            }
+        }
+
+        async function fetchAndDisplayStockNews(symbol) {
+            let apiKey = localStorage.getItem('finnhub_api_key');
+            if (!apiKey) {
+                alert("API Key required. Please add or refresh a stock to set your key.");
+                return;
+            }
+
+            feedContainer.innerHTML = ''; 
+            statusMessage.textContent = `Fetching news for ${symbol}...`;
+            currentView = `news-${symbol}`;
+            
+            mainViewTitle.textContent = `${symbol} Market News`;
+            mainViewActionBtn.textContent = "🔙 Back to The Feed";
+            mainViewActionBtn.onclick = () => loadTheFeed(false, 'all');
+
+            const toDate = new Date();
+            const fromDate = new Date();
+            fromDate.setDate(toDate.getDate() - 14);
+            
+            const to = toDate.toISOString().split('T')[0];
+            const from = fromDate.toISOString().split('T')[0];
+
+            try {
+                const response = await fetch(`https://finnhub.io/api/v1/company-news?symbol=${symbol}&from=${from}&to=${to}&token=${apiKey}`);
+                if (!response.ok) throw new Error('Network error fetching news.');
+                const data = await response.json();
+                
+                if (!Array.isArray(data) || data.length === 0) {
+                    statusMessage.textContent = `No recent news found for ${symbol}.`;
+                    return;
+                }
+
+                const items = data.map(item => {
+                    let imgHtml = item.image ? `<img src="${item.image}" alt="News Image" style="max-width: 100%; border-radius: 8px; margin-top: 10px;">` : '';
+                    return {
+                        title: item.headline,
+                        link: item.url,
+                        pubDate: normalizeDate(new Date(item.datetime * 1000).toISOString()),
+                        description: `${item.summary}<br><br><em>Source: ${item.source}</em>${imgHtml}`,
+                        enclosure: null
+                    };
+                });
+
+                collapseMenusOnMobile();
+                statusMessage.textContent = '';
+                renderArticles({ title: `${symbol} Market News` }, items, 'rss'); 
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                
+            } catch (error) {
+                statusMessage.textContent = `Error: ${error.message}`;
+            }
+        }
+
+        async function refreshAllStocks() {
+            if (savedStocks.length === 0) return;
+            refreshStocksBtn.disabled = true;
+            for (const stock of savedStocks) await fetchAndSaveStock(stock.symbol);
+            refreshStocksBtn.disabled = false;
+        }
+
+        refreshStocksBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); refreshAllStocks(); });
+
+        function renderSavedStocks() {
+            savedStocksContainer.innerHTML = '';
+            if (!Array.isArray(savedStocks) || savedStocks.length === 0) {
+                savedStocksContainer.innerHTML = `<div class="empty-state">No stocks tracked. Needs finnhub.io key.</div>`;
+                return;
+            }
+            savedStocks.forEach(stock => {
+                try {
+                    const item = document.createElement('div'); item.className = 'stock-item';
+                    const time = formatAppDate(stock.lastUpdated, 'time');
+                    const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(stock.price || 0);
+                    const safeSymbol = (stock.symbol || 'UNK').replace(/'/g, "\\'");
+
+                    item.innerHTML = `
+                        <div class="stock-symbol">${safeSymbol}</div>
+                        <div class="stock-price">${price}</div>
+                        <div class="stock-time">${time}</div>
+                        <div class="stock-actions">
+                            <button class="action-btn btn-news" title="Read News" onclick="fetchAndDisplayStockNews('${safeSymbol}')">📰</button>
+                            <button class="action-btn btn-refresh" title="Refresh Price" onclick="fetchAndSaveStock('${safeSymbol}')">↻</button>
+                            <button class="action-btn btn-delete" title="Remove Stock" onclick="savedStocks = savedStocks.filter(s => s.symbol !== '${safeSymbol}'); updateStockState();">✕</button>
+                        </div>`;
+                    savedStocksContainer.appendChild(item);
+                } catch(e) { console.warn('Skipped corrupted stock', e); }
+            });
+        }
+
+        // --- Boot Up ---
+        init();
+    </script>
+    
+        <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker registered successfully.', reg))
+                    .catch(err => console.error('Service Worker registration failed:', err));
+            });
+        }
+    </script>
+</body>
+</html>
+
+</body>
+</html>
